@@ -75,7 +75,7 @@ class TestConfigParams(unittest.TestCase):
         g_configParams.textSize.value = 20
         self.assertEqual(g_configParams.textSize(), 20)
         g_configParams.enabled.value = False
-        self.assertEqual(g_configParams.textSize(), 11)
+        self.assertEqual(g_configParams.textSize(), 13)
         g_configParams.enabled.value = True
         self.assertEqual(g_configParams.textSize(), 20)
 

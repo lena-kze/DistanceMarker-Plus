@@ -70,11 +70,11 @@ package com.github.pruszko.distancemarker.markers
          var inSpecialRange:Boolean = false;
          var displayValue:Number;
          var lastDisplay:Number = -99999;
-          var _loc2_:String = "";
-          var textSize:int = this.config.textSize;
-          var sizeBonus:int = 0;
+         var zone:int = getZone(param1);
+         var _loc2_:String = "";
+         var textSize:int = this.config.textSize;
+         var sizeBonus:int = 0;
          var textColor:int = this.config.textColor;
-         var textAlpha:Number = this.config.textAlpha;
          var format:TextFormat;
          if(param1 >= proxyMin && param1 <= proxyMax || param1 >= spotMin && param1 <= spotMax || param1 >= renderMin)
          {
@@ -86,12 +86,14 @@ package com.github.pruszko.distancemarker.markers
          {
             lastDisplay = inSpecialRange ? Math.round(this._currentDistance) : Math.round(this._currentDistance / step) * step;
          }
-         if(this._currentDistance != -1 && lastDisplay == displayValue)
+         // only skip the redraw if neither the shown value nor the color zone changed
+         // (e.g. 249 m -> 251 m both show "250" but switch from zone 3 to zone 4)
+         if(this._currentDistance != -1 && lastDisplay == displayValue && getZone(this._currentDistance) == zone)
          {
             return;
          }
          this._currentDistance = param1;
-          if(this.config.impreciseDisplayMode == "always-symbol" || this.config.impreciseDisplayMode == "except-view-range" && !inSpecialRange)
+         if(this.config.impreciseDisplayMode == "always-symbol" || this.config.impreciseDisplayMode == "except-view-range" && !inSpecialRange)
          {
             this._textField.text = "^";
          }
@@ -100,49 +102,71 @@ package com.github.pruszko.distancemarker.markers
             _loc2_ = this.config.drawDistanceUnit ? " m" : "";
             this._textField.text = displayValue.toFixed(this.config.decimalPrecision).toString() + _loc2_;
          }
-         this._textField.x = -this._textField.textWidth / 2;
-          if(param1 <= 50)
-          {
-             sizeBonus = this.config.sizeBonusZone1;
-            textColor = this.config.nearDistanceColor;
+         switch(zone)
+         {
+            case 1:
+               sizeBonus = this.config.sizeBonusZone1;
+               textColor = this.config.nearDistanceColor;
+               break;
+            case 2:
+               sizeBonus = this.config.sizeBonusZone2;
+               textColor = this.config.textColor;
+               break;
+            case 3:
+               sizeBonus = this.config.sizeBonusZone3;
+               textColor = this.config.zone3DistanceColor;
+               break;
+            case 4:
+               sizeBonus = this.config.sizeBonusZone4;
+               textColor = this.config.zone4DistanceColor;
+               break;
+            case 5:
+               sizeBonus = this.config.sizeBonusZone5;
+               textColor = this.config.zone5DistanceColor;
+               break;
+            default:
+               sizeBonus = this.config.sizeBonusZone6;
+               textColor = this.config.farDistanceColor;
          }
-          else if(param1 <= 175)
-          {
-             sizeBonus = this.config.sizeBonusZone2;
-            textColor = this.config.textColor;
+         textSize = this.config.textSize + sizeBonus;
+         if(this._textField.text == "^")
+         {
+            textSize += 1;
          }
-          else if(param1 <= 250)
-          {
-             sizeBonus = this.config.sizeBonusZone3;
-            textColor = this.config.zone3DistanceColor;
-         }
-          else if(param1 <= 300)
-          {
-             sizeBonus = this.config.sizeBonusZone4;
-            textColor = this.config.zone4DistanceColor;
-         }
-          else if(param1 <= 445)
-          {
-             sizeBonus = this.config.sizeBonusZone5;
-            textColor = this.config.zone5DistanceColor;
-         }
-          else
-          {
-             sizeBonus = this.config.sizeBonusZone6;
-             textColor = this.config.farDistanceColor;
-         }
-          textSize = this.config.textSize + sizeBonus;
-          if(this._textField.text == "^")
-          {
-             textSize += 1;
-          }
-          format = new TextFormat("$TitleFont",textSize,textColor);
+         format = new TextFormat("$TitleFont",textSize,textColor);
          this._textField.setTextFormat(format);
-         this._textField.alpha = textAlpha;
+         // center only after the zone-specific size is applied, otherwise width is measured with base size
+         this._textField.x = -this._textField.textWidth / 2;
+         this._textField.alpha = this.config.textAlpha;
          if(this.config.drawTextShadow)
          {
             this.updateBackgroundShape();
          }
+      }
+
+      private static function getZone(distance:Number) : int
+      {
+         if(distance <= 50)
+         {
+            return 1;
+         }
+         if(distance <= 175)
+         {
+            return 2;
+         }
+         if(distance <= 250)
+         {
+            return 3;
+         }
+         if(distance <= 300)
+         {
+            return 4;
+         }
+         if(distance <= 445)
+         {
+            return 5;
+         }
+         return 6;
       }
       
       private function updateBackgroundShape() : void

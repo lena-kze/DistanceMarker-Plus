@@ -72,7 +72,7 @@ CONFIG_TEMPLATE = '''{
     // Decimal precision of displayed distance.
     "decimal-precision": %(decimal-precision)s,
 
-    // Valid values: integer between 6 and 24 (default 11)
+    // Valid values: integer between 6 and 24 (default 13)
     //
     // Base size of text displayed in marker.
     // According to distance it is increased by zone specific bonus values.
@@ -104,7 +104,7 @@ CONFIG_TEMPLATE = '''{
 
     // Valid values: always-symbol, except-view-range, always-numbers
     //
-    // The default uses "^" except around view-circle changes.
+    // Default value: "always-numbers" (always shows distance numbers)
     "imprecise-display-mode": %(imprecise-display-mode)s,
 
     // Text color used for distances between 51 and 175 m.
@@ -137,7 +137,7 @@ CONFIG_TEMPLATE = '''{
     // Default value: [255, 229, 0] (orange color)
     "far-distance-color": %(far-distance-color)s,
 
-    // Valid values: integer between 0 and 25 (default 7)
+    // Valid values: integer between 0 and 25 (default 8)
     //
     // Additional text size bonus for distances up to 50 m.
     "size-bonus-zone1": %(size-bonus-zone1)s,

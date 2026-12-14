@@ -99,7 +99,7 @@ class TestConfig(unittest.TestCase):
     def test_flatten_fills_missing_tokens_with_defaults(self):
         with temp_cwd() as tmpDir:
             tokens = g_configFiles.config.flattenConfigDictToTokens({})
-            self.assertEqual(tokens['imprecise-display-mode'], '"except-view-range"')
+            self.assertEqual(tokens['imprecise-display-mode'], '"always-numbers"')
             self.assertEqual(tokens['mod-language'], '"de"')
             self.assertIn('enabled', tokens)
             self.assertIn('near-distance-color', tokens)

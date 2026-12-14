@@ -7,7 +7,7 @@ package com.github.pruszko.distancemarker.config
       
       private var _decimalPrecision:int = 0;
       
-      private var _textSize:int = 11;
+      private var _textSize:int = 13;
       
       private var _textColor:int = 16777215;
       
@@ -29,9 +29,9 @@ package com.github.pruszko.distancemarker.config
       
       private var _farDistanceColor:int = 16770304;
       
-       private var _impreciseDisplayMode:String = "except-view-range";
+       private var _impreciseDisplayMode:String = "always-numbers";
       
-       private var _sizeBonusZone1:int = 7;
+       private var _sizeBonusZone1:int = 8;
       
         private var _sizeBonusZone2:int = 5;
       

@@ -1,9 +1,10 @@
 import os
 import unittest
+import zipfile
 import zlib
 
 import _support
-from _support import CONFIG_AS, DISTANCE_MARKER_AS, INTERIM_SWF
+from _support import CONFIG_AS, DISTANCE_MARKER_AS, INTERIM_SWF, BUILD_DIR, latest_plus_wotmod
 
 
 class TestActionScript(unittest.TestCase):
@@ -41,8 +42,25 @@ class TestActionScript(unittest.TestCase):
     def test_distance_marker_distance_boundaries(self):
         with open(DISTANCE_MARKER_AS, 'rb') as sourceFile:
             content = sourceFile.read()
-        for boundary in ('param1 <= 50', 'param1 <= 175', 'param1 <= 250', 'param1 <= 300', 'param1 <= 445'):
+        for boundary in ('distance <= 50', 'distance <= 175', 'distance <= 250', 'distance <= 300', 'distance <= 445'):
             self.assertIn(boundary, content)
+
+    def test_distance_marker_redraws_on_zone_change(self):
+        with open(DISTANCE_MARKER_AS, 'rb') as sourceFile:
+            content = sourceFile.read()
+        self.assertIn('getZone(this._currentDistance) == zone', content)
+
+    def test_built_wotmod_contains_modified_swf(self):
+        # Ein Release mit der Original-SWF (ohne Zonenfarben) darf nicht wieder passieren,
+        # deshalb hier FAIL statt skip.
+        wotmod = latest_plus_wotmod(BUILD_DIR)
+        self.assertIsNotNone(wotmod, msg='No DistanceMarker-Plus_*.wotmod in %s' % BUILD_DIR)
+        with zipfile.ZipFile(wotmod, 'r') as archive:
+            data = archive.read('res/gui/flash/DistanceMarkerFlash.swf')
+        if data[:3] == 'CWS':
+            data = zlib.decompress(data[8:])
+        for token in ('zone3-distance-color', 'nearDistanceColor', 'farDistanceColor', 'setTextFormat'):
+            self.assertIn(token, data, msg='%s: SWF is missing %s' % (os.path.basename(wotmod), token))
 
     def test_swf_contains_zone_color_tokens(self):
         self.assertTrue(os.path.isfile(INTERIM_SWF), msg='SWF not found at %s' % INTERIM_SWF)

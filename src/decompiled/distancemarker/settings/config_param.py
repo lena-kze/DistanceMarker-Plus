@@ -64,7 +64,7 @@ class ConfigParams(object):
         self.decimalPrecision = SliderParam([
             'decimal-precision'], castFunction=int, minValue=0, step=1, maxValue=3, defaultValue=0)
         self.textSize = SliderParam([
-            'text-size'], castFunction=int, minValue=6, step=1, maxValue=24, defaultValue=11)
+            'text-size'], castFunction=int, minValue=6, step=1, maxValue=24, defaultValue=13)
         self.textColor = ColorParam([
             'text-color'], defaultValue=(255, 11, 0))
         self.textAlpha = SliderParam([
@@ -90,9 +90,9 @@ class ConfigParams(object):
              Option(ImpreciseDisplayMode.ALWAYS_SYMBOL, 0, Tr.IMPRECISE_DISPLAY_MODE_OPTION_ALWAYS_SYMBOL),
              Option(ImpreciseDisplayMode.EXCEPT_VIEW_RANGE, 1, Tr.IMPRECISE_DISPLAY_MODE_OPTION_EXCEPT_VIEW_RANGE),
              Option(ImpreciseDisplayMode.ALWAYS_NUMBERS, 2, Tr.IMPRECISE_DISPLAY_MODE_OPTION_ALWAYS_NUMBERS)],
-            defaultValue=ImpreciseDisplayMode.EXCEPT_VIEW_RANGE)
+            defaultValue=ImpreciseDisplayMode.ALWAYS_NUMBERS)
         self.sizeBonusZone1 = SliderParam([
-            'size-bonus-zone1'], castFunction=int, minValue=0, step=1, maxValue=25, defaultValue=7)
+            'size-bonus-zone1'], castFunction=int, minValue=0, step=1, maxValue=25, defaultValue=8)
         self.sizeBonusZone2 = SliderParam([
             'size-bonus-zone2'], castFunction=int, minValue=0, step=1, maxValue=25, defaultValue=5)
         self.sizeBonusZone3 = SliderParam([

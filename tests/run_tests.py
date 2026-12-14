@@ -16,11 +16,12 @@ def _ensure_swf_fixture():
                             'DistanceMarkerFlash.swf')
     if os.path.isfile(swf_path):
         return
+    from _support import latest_plus_wotmod
     candidates = [
-        os.path.join(PROJECT_ROOT, 'build', 'DistanceMarker-Plus_2.3.0.wotmod'),
-        os.path.join(PROJECT_ROOT, 'src', 'DistanceMarker-Plus_2.3.0.wotmod'),
+        latest_plus_wotmod(os.path.join(PROJECT_ROOT, 'build')),
+        latest_plus_wotmod(os.path.join(PROJECT_ROOT, 'src')),
     ]
-    archive_path = next((path for path in candidates if os.path.isfile(path)), None)
+    archive_path = next((path for path in candidates if path and os.path.isfile(path)), None)
     if archive_path is None:
         return
     with zipfile.ZipFile(archive_path, 'r') as archive:
