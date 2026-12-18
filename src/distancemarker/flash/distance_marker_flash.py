@@ -51,44 +51,78 @@ class _ConfigState(object):
 
         self._wereOffsetsEdited = False
         self._isMarkerDragging = False
+        self._wasInputErrorLogged = False
 
         InputHandler.g_instance.onKeyDown += self._onKeyDown
         InputHandler.g_instance.onKeyUp += self._onKeyUp
 
+    # IMPORTANT
+    # game's Event re-raises exceptions of its delegates
+    # so any exception raised in our key/mouse handlers ends up in game input handling
+    # and can effectively disable mouse/keyboard input in battle
+    #
+    # because of that, all of our input handlers must be exception-safe
     def _onKeyDown(self, event):
-        if g_configParams.displayMode() == DisplayMode.ON_ALT_PRESSED:
-            self.isDisplayingMarkers = event.isAltDown()
+        try:
+            if g_configParams.displayMode() == DisplayMode.ON_ALT_PRESSED:
+                self.isDisplayingMarkers = event.isAltDown()
 
-        cursor = GUI.mcursor()
-        isOffsetChangeAllowed = not g_configParams.lockPositionOffsets()
+            cursor = GUI.mcursor()
+            isOffsetChangeAllowed = not g_configParams.lockPositionOffsets()
 
-        if (self.isDisplayingMarkers and isOffsetChangeAllowed
-                and event.isCtrlDown() and self._isLeftMouseButton(event)
-                and cursor.inWindow and cursor.inFocus):
-            mouseX, mouseY = cursor.position
-            screenX, screenY = self._distanceMarker.toScreenPixelPosition(mouseX, mouseY)
+            if (self.isDisplayingMarkers and isOffsetChangeAllowed
+                    and not self._isMarkerDragging
+                    and event.isCtrlDown() and self._isLeftMouseButton(event)
+                    and cursor.inWindow and cursor.inFocus):
+                mouseX, mouseY = cursor.position
+                screenX, screenY = self._distanceMarker.toScreenPixelPosition(mouseX, mouseY)
 
-            if self._distanceMarker.as_isPointInMarker(screenX, screenY):
-                aih_hooks.onMouseEvent += self._onMarkerDragging
-                self._isMarkerDragging = True
+                if self._distanceMarker.as_isPointInMarker(screenX, screenY):
+                    aih_hooks.onMouseEvent += self._onMarkerDragging
+                    self._isMarkerDragging = True
+        except Exception:
+            self._handleInputError("key down")
 
     def _onKeyUp(self, event):
-        if g_configParams.displayMode() == DisplayMode.ON_ALT_PRESSED:
-            self.isDisplayingMarkers = event.isAltDown()
+        try:
+            if g_configParams.displayMode() == DisplayMode.ON_ALT_PRESSED:
+                self.isDisplayingMarkers = event.isAltDown()
 
-        if self._isMarkerDragging and self._isLeftMouseButton(event):
-            aih_hooks.onMouseEvent -= self._onMarkerDragging
-            self._isMarkerDragging = False
+            if self._isMarkerDragging and self._isLeftMouseButton(event):
+                self._stopMarkerDragging()
+        except Exception:
+            self._handleInputError("key up")
 
     def _onMarkerDragging(self, dx, dy):
-        self.currentHorizontalAnchorOffset = clamp(g_configParams.anchorHorizontalOffset.minValue,
-                                                   self.currentHorizontalAnchorOffset + dx,
-                                                   g_configParams.anchorHorizontalOffset.maxValue)
-        self.currentVerticalAnchorOffset = clamp(g_configParams.anchorVerticalOffset.minValue,
-                                                 self.currentVerticalAnchorOffset + dy,
-                                                 g_configParams.anchorVerticalOffset.maxValue)
+        try:
+            self.currentHorizontalAnchorOffset = clamp(g_configParams.anchorHorizontalOffset.minValue,
+                                                       self.currentHorizontalAnchorOffset + dx,
+                                                       g_configParams.anchorHorizontalOffset.maxValue)
+            self.currentVerticalAnchorOffset = clamp(g_configParams.anchorVerticalOffset.minValue,
+                                                     self.currentVerticalAnchorOffset + dy,
+                                                     g_configParams.anchorVerticalOffset.maxValue)
 
-        self._wereOffsetsEdited = True
+            self._wereOffsetsEdited = True
+        except Exception:
+            self._handleInputError("marker dragging")
+
+    def _stopMarkerDragging(self):
+        if self._isMarkerDragging:
+            self._isMarkerDragging = False
+            aih_hooks.onMouseEvent -= self._onMarkerDragging
+
+    def _handleInputError(self, source):
+        # stop dragging, so a broken state can't keep consuming mouse events
+        try:
+            self._stopMarkerDragging()
+        except Exception:
+            pass
+
+        # input events come very often - log only once per battle to avoid log spam
+        if not self._wasInputErrorLogged:
+            self._wasInputErrorLogged = True
+            logger.error("Error occurred in DistanceMarker input handler (%s), ignoring it to keep game input working "
+                         "(further errors of this kind are not logged in this battle)", source, exc_info=True)
 
     @staticmethod
     def _isLeftMouseButton(event):
@@ -101,9 +135,7 @@ class _ConfigState(object):
             g_config.persistParamsSafely()
 
     def close(self):
-        if self._isMarkerDragging:
-            aih_hooks.onMouseEvent -= self._onMarkerDragging
-            self._isMarkerDragging = False
+        self._stopMarkerDragging()
 
         InputHandler.g_instance.onKeyDown -= self._onKeyDown
         InputHandler.g_instance.onKeyUp -= self._onKeyUp

@@ -45,6 +45,7 @@ from tests import (
     test_settings_page,
     test_flash_serialization,
     test_actionscript,
+    test_input_hooks,
 )
 
 
@@ -60,6 +61,7 @@ def main():
         test_settings_page,
         test_flash_serialization,
         test_actionscript,
+        test_input_hooks,
     ):
         suite.addTests(loader.loadTestsFromModule(module))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
