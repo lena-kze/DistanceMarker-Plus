@@ -76,22 +76,39 @@ if (-not (Test-Path $newWotmodPath)) {
     exit 1
 }
 
-# 7. Copy latest DistanceMarker.wotmod to Custom_mods
-Write-Host "`nSchritt [7/$SchrittCount]: Copy latest DistanceMarker.wotmod to Custom_mods"
-Copy-Item $newWotmodPath "J:\Wargaming\World_of_Tanks_EU\Aslain_Modpack\Custom_mods\mods\version" -Force
+# Copies the new wotmod into $targetDir and removes older DistanceMarker-Plus versions there,
+# so the game never loads two versions side by side.
+function Install-Wotmod([string]$targetDir) {
+    if (-not (Test-Path $targetDir)) {
+        New-Item -ItemType Directory -Force $targetDir | Out-Null
+    }
+    Get-ChildItem -Path $targetDir -Filter "DistanceMarker-Plus_*.wotmod" |
+        Where-Object { $_.Name -ne $newWotmodName } |
+        ForEach-Object {
+            Write-Host "Entferne alte Version $($_.FullName)"
+            Remove-Item $_.FullName -Force
+        }
+    Copy-Item $newWotmodPath $targetDir -Force
+}
+
+# 7. Copy latest DistanceMarker.wotmod to Aslain custom mods
+# Since the Aslain installer update of 2026-12-18 it reads J:\...\Aslain_custom_mods;
+# the old Aslain_Modpack\Custom_mods folder is no longer used by the installer.
+Write-Host "`nSchritt [7/$SchrittCount]: Copy latest DistanceMarker.wotmod to Aslain_custom_mods"
+Install-Wotmod "J:\Wargaming\World_of_Tanks_EU\Aslain_custom_mods\mods\version"
 
 # 8. Copy latest DistanceMarker.wotmod to latest mods version folder
 Write-Host "`nSchritt [8/$SchrittCount]: Copy latest DistanceMarker.wotmod to latest mods version folder"
 # Find latest version folder in mods directory
 $modsRoot = "J:\Wargaming\World_of_Tanks_EU\mods\"
-$latestVersionFolder = Get-ChildItem -Path $modsRoot -Directory | Where-Object { $_.Name -match '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' } | Sort-Object Name -Descending | Select-Object -First 1
+$latestVersionFolder = Get-ChildItem -Path $modsRoot -Directory | Where-Object { $_.Name -match '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' } | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if ($null -eq $latestVersionFolder) {
     Write-Host "[Fehler] Kein Versionsordner im mods-Verzeichnis gefunden!" -ForegroundColor Red
     exit 1
 }
 $modsVersionDir = $latestVersionFolder.FullName
 Write-Host "Kopiere $newWotmodName nach $modsVersionDir"
-Copy-Item $newWotmodPath $modsVersionDir -Force
+Install-Wotmod $modsVersionDir
 
 # 9. Delete modified SWF
 Write-Host "`nSchritt [9/$SchrittCount]: Delete modified SWF"
